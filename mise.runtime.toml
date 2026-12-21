@@ -1,0 +1,6 @@
+# The language runtimes, Renovate's Runtime realm (fundrivenOS rules/ci/mise.md):
+# every other tool stays in mise.toml, the Tooling realm. Loaded always through
+# .miserc.toml; locked in mise.runtime.lock. Python runs design/images.py (just images).
+
+[tools]
+python = "3.15.3"
