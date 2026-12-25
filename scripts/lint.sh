@@ -5,11 +5,11 @@
 set -euo pipefail
 
 scope=$1
-kit/kit files "$scope" >/dev/null # refuses an unknown scope
-mapfile -t md < <(kit/kit files "$scope" '\.md$')
-mapfile -t svg < <(kit/kit files "$scope" '\.svg$')
-mapfile -t sh < <(kit/kit files "$scope" '(^kit/kit|\.sh)$')
-mapfile -t all < <(kit/kit files "$scope")
+just-helpers/just-helpers files "$scope" >/dev/null # refuses an unknown scope
+mapfile -t md < <(just-helpers/just-helpers files "$scope" '\.md$')
+mapfile -t svg < <(just-helpers/just-helpers files "$scope" '\.svg$')
+mapfile -t sh < <(just-helpers/just-helpers files "$scope" '(^just-helpers/just-helpers|\.sh)$')
+mapfile -t all < <(just-helpers/just-helpers files "$scope")
 
 if (( ${#md[@]} )); then rumdl check "${md[@]}"; fi
 if (( ${#all[@]} )); then typos --force-exclude "${all[@]}"; fi

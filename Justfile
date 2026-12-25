@@ -5,13 +5,13 @@
 #   changed  files that differ from origin/main, committed or not; every file
 #            when the toolchain itself changed
 #   staged   files in the git index
-# kit/kit picks them: the tool this repo releases runs its own checks.
+# just-helpers/just-helpers picks them: the tool this repo releases runs its own checks.
 
 set shell := ["mise", "exec", "--", "bash", "-euo", "pipefail", "-c"]
 
 # A change to one of these files checks every file.
 
-export TOOLCHAIN := '^(mise(\.runtime)?\.(toml|lock)|\.miserc\.toml|Justfile|hk\.pkl|\.rumdl\.toml|_typos\.toml|kit/.*|scripts/.*)$'
+export TOOLCHAIN := '^(mise(\.runtime)?\.(toml|lock)|\.miserc\.toml|Justfile|hk\.pkl|\.rumdl\.toml|_typos\.toml|just-helpers/.*|scripts/.*)$'
 
 # List the recipes.
 default:
@@ -33,17 +33,17 @@ images:
 
 # Lint the files in scope: Markdown, spelling, the shell scripts, and every SVG must parse.
 lint scope="all":
-    kit/kit check-justfile
+    just-helpers/just-helpers check-justfile
     scripts/lint.sh {{ quote(scope) }}
 
-# Test the kit when it is in scope, under the PATH's bash and macOS's own.
+# Test just-helpers when it is in scope, under the PATH's bash and macOS's own.
 test scope="all":
     @scripts/test.sh {{ quote(scope) }}
 
 # Lint, then test.
 check scope="all": (lint scope) (test scope)
 
-# Release kit/kit from main as vX.Y.Z: print what would run (dry-run), or tag and publish it (publish).
+# Release just-helpers/just-helpers from main as vX.Y.Z: print what would run (dry-run), or tag and publish it (publish).
 release version mode="dry-run":
     @scripts/release.sh {{ quote(version) }} {{ quote(mode) }}
 

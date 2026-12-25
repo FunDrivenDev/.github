@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: release.sh <vX.Y.Z> [dry-run|publish]. Releases kit/kit as it is on
+# Usage: release.sh <vX.Y.Z> [dry-run|publish]. Releases just-helpers/just-helpers as it is on
 # main: tags main's head and attaches the file, unchanged, as the release's one
 # asset. dry-run (the default) runs the guards and prints the release command.
 # The version is the caller's: a breaking change of a command (its arguments,
@@ -29,8 +29,8 @@ if git rev-parse --verify --quiet "refs/tags/$version" >/dev/null; then
 fi
 scripts/test.sh all >/dev/null
 
-release=(gh release create "$version" kit/kit --repo FunDrivenDev/.github
-    --target "$head" --title "kit $version" --generate-notes)
+release=(gh release create "$version" just-helpers/just-helpers --repo FunDrivenDev/.github
+    --target "$head" --title "just-helpers $version" --generate-notes)
 if [[ $mode == dry-run ]]; then
     printf 'would run:'
     printf ' %q' "${release[@]}"

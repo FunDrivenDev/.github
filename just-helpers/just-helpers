@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# kit: the scripts the Justfiles of several repos share, as one pinned tool.
+# just-helpers: the scripts the Justfiles of several repos share, as one pinned tool.
 #
-#   kit files <scope> [pattern]     print the files in scope whose path matches pattern
-#   kit ci-verdict <result>...      one verdict from the results of CI's jobs
-#   kit check-justfile [justfile]   refuse a justfile whose recipes skip the mise shell
-#   kit help                        print this help
+#   just-helpers files <scope> [pattern]     print the files in scope whose path matches pattern
+#   just-helpers ci-verdict <result>...      one verdict from the results of CI's jobs
+#   just-helpers check-justfile [justfile]   refuse a justfile whose recipes skip the mise shell
+#   just-helpers help                        print this help
 #
 # files: pattern is an extended regex, every file when left out. The scopes:
 #   all      every tracked and untracked file
@@ -30,7 +30,7 @@ set -euo pipefail
 usage() { awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"; }
 
 wrong_call() {
-    echo "kit: $1 (kit help)" >&2
+    echo "just-helpers: $1 (just-helpers help)" >&2
     exit 2
 }
 
@@ -84,7 +84,7 @@ cmd_files() {
     # whether SIGPIPE ends the write (141) or is ignored. Any other error is one.
     { error=$(LC_ALL=C printf '%s' "$found" 2>&1 >&3); } 3>&1 || status=$?
     if ((status != 0 && status != 141)) && [[ ${error:-} != *"Broken pipe"* ]]; then
-        echo "kit: cannot write the list of files${error:+: $error}" >&2
+        echo "just-helpers: cannot write the list of files${error:+: $error}" >&2
         exit 1
     fi
 }

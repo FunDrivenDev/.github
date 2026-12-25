@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Usage: test.sh [bash]. Tests kit/kit, run by the given bash (the first on the
+# Usage: test.sh [bash]. Tests just-helpers/just-helpers, run by the given bash (the first on the
 # PATH by default), in throwaway repos under a temp dir.
 set -euo pipefail
 
-kit=$(cd "$(dirname "$0")" && pwd)/kit
+tool=$(cd "$(dirname "$0")" && pwd)/just-helpers
 shell=$(command -v "${1:-bash}")
 # A git hook exports GIT_DIR and the like: clear them, or git would act on the real repo.
 # shellcheck disable=SC2046
@@ -29,13 +29,13 @@ verdict() {
 files() {
     local name=$1 want=$2
     shift 2
-    verdict "files: $name" "$want" "$("$shell" "$kit" files "$@" | sort | tr '\n' ' ')"
+    verdict "files: $name" "$want" "$("$shell" "$tool" files "$@" | sort | tr '\n' ' ')"
 }
 # status <case> <expected> <argument>...: the exit status.
 status() {
     local name=$1 want=$2 got=0
     shift 2
-    "$shell" "$kit" "$@" >"$tmp/out" 2>&1 || got=$?
+    "$shell" "$tool" "$@" >"$tmp/out" 2>&1 || got=$?
     verdict "$name" "$want" "$got"
 }
 
@@ -112,11 +112,11 @@ files "changed, a rename: every file" "moved.go new.go src/app.go " changed '\.g
 
 got=0
 for _ in 1 2 3 4 5 6 7 8 9 10; do
-    "$shell" "$kit" files all | { read -r _; } || got=$?
+    "$shell" "$tool" files all | { read -r _; } || got=$?
 done
 verdict "files: a reader that stops at the first line gets a success" 0 "$got"
 got=0
-"$shell" "$kit" files all >&- 2>/dev/null || got=$?
+"$shell" "$tool" files all >&- 2>/dev/null || got=$?
 verdict "files: a list that cannot be written fails" 1 "$got"
 cd src
 status "files: a folder below the root is a wrong call" 2 files changed
@@ -130,7 +130,7 @@ TOOLCHAIN='(' status "files: a bad TOOLCHAIN is a wrong call" 2 files changed
 mkdir "$tmp/plain"
 cd "$tmp/plain"
 got=0
-GIT_CEILING_DIRECTORIES=$tmp "$shell" "$kit" files all >/dev/null 2>&1 || got=$?
+GIT_CEILING_DIRECTORIES=$tmp "$shell" "$tool" files all >/dev/null 2>&1 || got=$?
 verdict "files: outside a repo it fails" yes "$([[ $got -ne 0 ]] && echo yes || echo no)"
 
 status "ci-verdict: success and skipped pass" 0 ci-verdict success skipped
@@ -175,7 +175,7 @@ printf '%s\n' "$mise" >justfile
 status "check-justfile: it finds the justfile of the folder" 0 check-justfile
 
 status "help prints the usage" 0 help
-verdict "help: every command is named" 3 "$(grep -cE '^  kit (files|ci-verdict|check-justfile) ' "$tmp/out")"
+verdict "help: every command is named" 3 "$(grep -cE '^  just-helpers (files|ci-verdict|check-justfile) ' "$tmp/out")"
 status "no command is a wrong call" 2
 status "an unknown command is a wrong call" 2 nope
 
