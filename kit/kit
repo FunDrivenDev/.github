@@ -122,9 +122,19 @@ cmd_check_justfile() {
         echo "$jf: every recipe runs through mise: $want" >&2
         exit 1
     fi
-    # Without its quoted strings, which may hold the word script.
-    if sed -E "s/\"([^\"\\]|\\\\.)*\"|'[^']*'//g" "$jf" |
-        grep -nE '^[[:space:]]+#!|^\[(.*[,[:space:]])?script([](,[:space:]]|$)' >&2; then
+    # An attribute list runs from a [ at the start of a line to its ], over
+    # several lines or not; the word script in a string or a comment is none.
+    if ! awk '
+        function bare(s) { gsub(/"([^"\\]|\\.)*"|\047[^\047]*\047/, "", s); sub(/#.*/, "", s); return s }
+        /^[ \t]+#!/ { print FNR ":" $0; bad = 1 }
+        open { list = list " " bare($0) }
+        !open && /^\[/ { open = 1; first = FNR; list = bare($0) }
+        open && list ~ /\]/ {
+            open = 0
+            sub(/\].*/, "]", list)
+            if (list ~ /[[, \t]script[](:, \t]/) { print first ":" list; bad = 1 }
+        }
+        END { exit bad }' "$jf" >&2; then
         echo "$jf: a shebang or [script] recipe skips the mise shell: move its body to scripts/" >&2
         exit 1
     fi

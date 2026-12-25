@@ -158,6 +158,11 @@ justfile "the word script in a string passes" 0 \
     "$mise"$'\n\n[doc("Run the script that seeds it")]\n[confirm("Run the script (y/n)?")]\ntest:\n    cargo test'
 justfile "a shell test on the word script passes" 0 "$mise"$'\n\ntest kind:\n    [[ {{kind}} != script ]] || cargo test'
 justfile "[script] behind a string fails" 1 "$mise"$'\n\n[doc("it\'s \\"it\\""), script]\ntest:\n    cargo test'
+justfile "[script: ...] fails" 1 "$mise"$'\n\n[script: "python3"]\ntest:\n    print(1)'
+justfile "[script] in a list over several lines fails" 1 \
+    "$mise"$'\n\n[\n  private,\n  script("python3"),\n]\ntest:\n    print(1)'
+justfile "the word script in a comment passes" 0 "$mise"$'\n\n[private] # the script\ntest:\n    cargo test'
+justfile "an attribute whose name ends in script passes" 0 "$mise"$'\n\n[group: "a]", no-script]\ntest:\n    cargo test'
 status "check-justfile: no justfile is a wrong call" 2 check-justfile
 printf '%s\n' "$mise" >justfile
 status "check-justfile: it finds the justfile of the folder" 0 check-justfile
