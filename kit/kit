@@ -19,8 +19,8 @@
 #
 # check-justfile: the shell must be mise exec, so that every recipe runs the
 # tools mise.toml pins, and no recipe may have a shebang or [script] body,
-# which just runs outside that shell. Reads Justfile, justfile or .justfile
-# when no path is given.
+# nor default-script, which just runs outside that shell. Reads Justfile,
+# justfile or .justfile when no path is given, through the just on the PATH.
 #
 # Exit status: 0, 1 when a check fails, 2 on a wrong call.
 set -euo pipefail
@@ -106,7 +106,7 @@ cmd_ci_verdict() {
 
 cmd_check_justfile() {
     (($# <= 1)) || wrong_call "check-justfile takes at most one path"
-    local jf=${1:-} f want
+    local jf=${1:-} f want dump
     if [[ -z $jf ]]; then
         for f in Justfile justfile .justfile; do
             if [[ -f $f ]]; then
@@ -117,24 +117,22 @@ cmd_check_justfile() {
     fi
     [[ -f $jf ]] || wrong_call "no justfile${jf:+ at $jf}: run it from the repo root or pass the path"
 
+    # just reads the file, whatever way it is written: its dump has one
+    # attribute per line, and no comment above or between them.
+    dump=$(just --justfile "$jf" --dump) || {
+        echo "$jf: just cannot read it" >&2
+        exit 1
+    }
     want='set shell := ["mise", "exec", "--", "bash", "-euo", "pipefail", "-c"]'
-    if ! grep -qxF "$want" "$jf"; then
+    if ! grep -qxF "$want" <<<"$dump"; then
         echo "$jf: every recipe runs through mise: $want" >&2
         exit 1
     fi
-    # An attribute list runs from a [ at the start of a line to its ], over
-    # several lines or not; the word script in a string or a comment is none.
-    if ! awk '
-        function bare(s) { gsub(/"([^"\\]|\\.)*"|\047[^\047]*\047/, "", s); sub(/#.*/, "", s); return s }
-        /^[ \t]+#!/ { print FNR ":" $0; bad = 1 }
-        open { list = list " " bare($0) }
-        !open && /^\[/ { open = 1; first = FNR; list = bare($0) }
-        open && list ~ /\]/ {
-            open = 0
-            sub(/\].*/, "]", list)
-            if (list ~ /[[, \t]script[](:, \t]/) { print first ":" list; bad = 1 }
-        }
-        END { exit bad }' "$jf" >&2; then
+    if grep -E '^set default-script' <<<"$dump" | grep -vE ':= false' >&2; then
+        echo "$jf: default-script makes every recipe skip the mise shell: remove it" >&2
+        exit 1
+    fi
+    if grep -E '^[[:space:]]+#!|^\[script[](]' <<<"$dump" >&2; then
         echo "$jf: a shebang or [script] recipe skips the mise shell: move its body to scripts/" >&2
         exit 1
     fi

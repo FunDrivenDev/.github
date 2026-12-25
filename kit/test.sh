@@ -160,9 +160,15 @@ justfile "a shell test on the word script passes" 0 "$mise"$'\n\ntest kind:\n   
 justfile "[script] behind a string fails" 1 "$mise"$'\n\n[doc("it\'s \\"it\\""), script]\ntest:\n    cargo test'
 justfile "[script: ...] fails" 1 "$mise"$'\n\n[script: "python3"]\ntest:\n    print(1)'
 justfile "[script] in a list over several lines fails" 1 \
-    "$mise"$'\n\n[\n  private,\n  script("python3"),\n]\ntest:\n    print(1)'
+    "$mise"$'\n\n[\n  private,\n  script("python3")\n]\ntest:\n    print(1)'
 justfile "the word script in a comment passes" 0 "$mise"$'\n\n[private] # the script\ntest:\n    cargo test'
-justfile "an attribute whose name ends in script passes" 0 "$mise"$'\n\n[group: "a]", no-script]\ntest:\n    cargo test'
+justfile "a string over several lines passes" 0 \
+    "$mise"$'\n\n[confirm("""\n  Run the script [y/N]? # 1\n  """)]\ntest:\n    cargo test'
+justfile "[script] behind a string over several lines fails" 1 \
+    "$mise"$'\n\n[confirm("""\n  Sure [y/N]? # 1\n  """), script]\ntest:\n    cargo test'
+justfile "default-script fails" 1 "$mise"$'\nset default-script\n\ntest:\n    cargo test'
+justfile "default-script := false passes" 0 "$mise"$'\nset default-script := false\n\ntest:\n    cargo test'
+justfile "a file just cannot read fails" 1 "$mise"$'\n\ntest\n    cargo test'
 status "check-justfile: no justfile is a wrong call" 2 check-justfile
 printf '%s\n' "$mise" >justfile
 status "check-justfile: it finds the justfile of the folder" 0 check-justfile
