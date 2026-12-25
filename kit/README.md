@@ -27,4 +27,5 @@ Pin it in `mise.toml`, by the release's tag, then run `mise lock`:
 ## Changing it
 
 `just test` runs `kit/test.sh` with the PATH's bash and with `/bin/bash` (3.2
-on macOS).
+on macOS). `just release vX.Y.Z` prints what a release would do; `just release
+vX.Y.Z publish` cuts it from `main`. Each repo then moves by its own pin.

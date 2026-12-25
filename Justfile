@@ -43,6 +43,10 @@ test scope="all":
 # Lint, then test.
 check scope="all": (lint scope) (test scope)
 
+# Release kit/kit from main as vX.Y.Z: print what would run (dry-run), or tag and publish it (publish).
+release version mode="dry-run":
+    @scripts/release.sh {{ quote(version) }} {{ quote(mode) }}
+
 # Audit for secrets and personal data in the whole history.
 audit:
     gitleaks git --config .gitleaks.toml --redact --no-banner --log-level warn .
