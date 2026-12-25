@@ -73,6 +73,11 @@ rm café.go
 echo s >'a file.go'
 files "a path with a space is one line" "a file.go kept.go old.go src/app.go " all '\.go$'
 rm 'a file.go'
+echo q >'a"quote.go'
+echo q >'back\slash.go'
+files "quotes and backslashes are listed as they are" \
+    'a"quote.go back\slash.go kept.go old.go src/app.go ' all '\.go$'
+rm 'a"quote.go' 'back\slash.go'
 
 echo r2 >>README.md
 git commit -qam docs
@@ -90,19 +95,19 @@ echo t2 >>mise.toml
 files "changed, toolchain: every file" "$every" changed '\.go$'
 TOOLCHAIN='' files "changed, no TOOLCHAIN set: the changed files" "new.go src/app.go " changed '\.go$'
 git add mise.toml
-files "staged, toolchain: every file" "$every" staged '\.go$'
+files "staged, toolchain: the index alone" "mise.toml src/app.go " staged
 git reset -q mise.toml
 git checkout -q mise.toml
 CHECKS_BASE=missing files "changed with no merge-base: every file" "$every" changed '\.go$'
 CHECKS_BASE=HEAD files "CHECKS_BASE moves the base" "new.go src/app.go " changed
 
 git rm -q old.go
-files "staged, a deletion: every file left" "kept.go new.go src/app.go " staged '\.go$'
+files "staged, a deletion: the index alone" "src/app.go " staged
 git commit -qm delete
 files "changed, a deletion: every file left" "kept.go new.go src/app.go " changed '\.go$'
 git update-ref refs/remotes/origin/main HEAD
 git mv kept.go moved.go
-files "staged, a rename: every file" "moved.go new.go src/app.go " staged '\.go$'
+files "staged, a rename: the new name alone" "moved.go " staged
 files "changed, a rename: every file" "moved.go new.go src/app.go " changed '\.go$'
 
 got=0
@@ -110,6 +115,9 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
     "$shell" "$kit" files all | { read -r _; } || got=$?
 done
 verdict "files: a reader that stops at the first line gets a success" 0 "$got"
+got=0
+"$shell" "$kit" files all >&- 2>/dev/null || got=$?
+verdict "files: a list that cannot be written fails" 1 "$got"
 cd src
 status "files: a folder below the root is a wrong call" 2 files changed
 cd ..
@@ -146,6 +154,10 @@ justfile "a shebang recipe fails" 1 "$mise"$'\n\ntest:\n    #!/usr/bin/env bash\
 justfile "a [script] recipe fails" 1 "$mise"$'\n\n[script]\ntest:\n    cargo test'
 justfile "a [script(...)] recipe fails" 1 "$mise"$'\n\n[script("python3")]\ntest:\n    print(1)'
 justfile "[script] behind another attribute fails" 1 "$mise"$'\n\n[private, script]\ntest:\n    cargo test'
+justfile "the word script in a string passes" 0 \
+    "$mise"$'\n\n[doc("Run the script that seeds it")]\n[confirm("Run the script (y/n)?")]\ntest:\n    cargo test'
+justfile "a shell test on the word script passes" 0 "$mise"$'\n\ntest kind:\n    [[ {{kind}} != script ]] || cargo test'
+justfile "[script] behind a string fails" 1 "$mise"$'\n\n[doc("it\'s \\"it\\""), script]\ntest:\n    cargo test'
 status "check-justfile: no justfile is a wrong call" 2 check-justfile
 printf '%s\n' "$mise" >justfile
 status "check-justfile: it finds the justfile of the folder" 0 check-justfile
