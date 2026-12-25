@@ -9,7 +9,7 @@
 
 set shell := ["mise", "exec", "--", "bash", "-euo", "pipefail", "-c"]
 
-# A change to one of these files checks every file.
+# A change to one of these files makes the changed scope check every file.
 
 export TOOLCHAIN := '^(mise(\.runtime)?\.(toml|lock)|\.miserc\.toml|Justfile|hk\.pkl|\.rumdl\.toml|_typos\.toml|just-helpers/.*|scripts/.*)$'
 
