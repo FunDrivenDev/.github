@@ -100,6 +100,19 @@ git rm -q old.go
 files "staged, a deletion: every file left" "kept.go new.go src/app.go " staged '\.go$'
 git commit -qm delete
 files "changed, a deletion: every file left" "kept.go new.go src/app.go " changed '\.go$'
+git update-ref refs/remotes/origin/main HEAD
+git mv kept.go moved.go
+files "staged, a rename: every file" "moved.go new.go src/app.go " staged '\.go$'
+files "changed, a rename: every file" "moved.go new.go src/app.go " changed '\.go$'
+
+got=0
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+    "$shell" "$kit" files all | { read -r _; } || got=$?
+done
+verdict "files: a reader that stops at the first line gets a success" 0 "$got"
+cd src
+status "files: a folder below the root is a wrong call" 2 files changed
+cd ..
 
 status "files: an unknown scope is a wrong call" 2 files nope
 status "files: no scope is a wrong call" 2 files

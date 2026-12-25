@@ -24,7 +24,7 @@ init:
 
 # Format the Markdown files in scope.
 fmt scope="all":
-    @mapfile -t files < <(kit/kit files {{ quote(scope) }} '\.md$'); (( ${#files[@]} == 0 )) || rumdl fmt "${files[@]}"
+    @scripts/fmt.sh {{ quote(scope) }}
 
 # Redraw the banner, start button and avatar from design/images.py, then the avatar PNG.
 images:

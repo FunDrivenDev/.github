@@ -12,7 +12,8 @@
 #            $CHECKS_BASE), committed or not; every file with no merge-base
 #   staged   the files in the git index
 # changed and staged widen to every file once a file matching the extended regex
-# $TOOLCHAIN changed, or a file was deleted (what used it may break).
+# $TOOLCHAIN changed, or a file was deleted or renamed (what used it may break).
+# It runs from the root of the repo, where a Justfile's recipes do.
 #
 # ci-verdict: success and skipped pass, any other result (failure, cancelled)
 # fails; no result at all is refused.
@@ -46,7 +47,11 @@ every_file() { git -c core.quotePath=false ls-files --cached --others --exclude-
 
 cmd_files() {
     (($# == 1 || $# == 2)) || wrong_call "files takes a scope and at most one pattern"
-    local scope=$1 pattern=${2:-.} base files deleted='' toolchain='' f
+    local scope=$1 pattern=${2:-.} base files deleted='' toolchain='' prefix f
+
+    # From a folder below, git's lists and its diffs name paths from two places.
+    prefix=$(git rev-parse --show-prefix)
+    [[ -z $prefix ]] || wrong_call "files runs from the root of the repo, not from $prefix"
 
     case "$scope" in
         all) files=$(every_file) ;;
@@ -58,12 +63,12 @@ cmd_files() {
                 files=$(git -c core.quotePath=false diff --name-only --diff-filter=d "$base")
                 files+=$'\n'$(git -c core.quotePath=false ls-files --others --exclude-standard)
                 files=$(sort -u <<<"$files")
-                deleted=$(git -c core.quotePath=false diff --name-only --diff-filter=D "$base")
+                deleted=$(git diff --name-only --no-renames --diff-filter=D "$base")
             fi
             ;;
         staged)
             files=$(git -c core.quotePath=false diff --cached --name-only --diff-filter=d)
-            deleted=$(git -c core.quotePath=false diff --cached --name-only --diff-filter=D)
+            deleted=$(git diff --cached --name-only --no-renames --diff-filter=D)
             ;;
         *) wrong_call "unknown scope '$scope': all, changed or staged" ;;
     esac
@@ -74,9 +79,10 @@ cmd_files() {
     fi
 
     files=$(matching "$pattern" <<<"$files")
-    while IFS= read -r f; do
+    # A reader that stops early (grep -q, head) closes the pipe: no failure.
+    (while IFS= read -r f; do
         if [[ -f $f ]]; then printf '%s\n' "$f"; fi
-    done <<<"$files"
+    done <<<"$files") 2>/dev/null || true
 }
 
 cmd_ci_verdict() {
