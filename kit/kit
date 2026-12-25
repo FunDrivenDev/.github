@@ -20,7 +20,8 @@
 # check-justfile: the shell must be mise exec, so that every recipe runs the
 # tools mise.toml pins, and no recipe may have a shebang or [script] body,
 # nor default-script, which just runs outside that shell. Reads Justfile,
-# justfile or .justfile when no path is given, through the just on the PATH.
+# justfile or .justfile when no path is given, through the just on the PATH, but
+# none of the files it imports or loads as modules.
 #
 # Exit status: 0, 1 when a check fails, 2 on a wrong call.
 set -euo pipefail
@@ -119,7 +120,7 @@ cmd_check_justfile() {
 
     # just reads the file, whatever way it is written: its dump has one
     # attribute per line, and no comment above or between them.
-    dump=$(just --justfile "$jf" --dump) || {
+    dump=$(just --justfile "$jf" --dump --dump-format just) || {
         echo "$jf: just cannot read it" >&2
         exit 1
     }

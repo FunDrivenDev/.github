@@ -168,6 +168,7 @@ justfile "[script] behind a string over several lines fails" 1 \
     "$mise"$'\n\n[confirm("""\n  Sure [y/N]? # 1\n  """), script]\ntest:\n    cargo test'
 justfile "default-script fails" 1 "$mise"$'\nset default-script\n\ntest:\n    cargo test'
 justfile "default-script := false passes" 0 "$mise"$'\nset default-script := false\n\ntest:\n    cargo test'
+JUST_DUMP_FORMAT=json justfile "another dump format in the environment passes" 0 "$mise"$'\n\ntest:\n    cargo test'
 justfile "a file just cannot read fails" 1 "$mise"$'\n\ntest\n    cargo test'
 status "check-justfile: no justfile is a wrong call" 2 check-justfile
 printf '%s\n' "$mise" >justfile
