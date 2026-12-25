@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+# just-helpers: the scripts the Justfiles of several repos share, as one pinned tool.
+#
+#   just-helpers files <scope> [pattern]     print the files in scope whose path matches pattern
+#   just-helpers ci-verdict <result>...      one verdict from the results of CI's jobs
+#   just-helpers check-justfile [justfile]   refuse a justfile whose recipes skip the mise shell
+#   just-helpers help                        print this help
+#
+# files: pattern is an extended regex, every file when left out. The scopes:
+#   all      every tracked and untracked file
+#   changed  the files that differ from the merge-base with origin/main (or
+#            $CHECKS_BASE), committed or not; every file with no merge-base
+#   staged   the files in the git index, never more: a recipe may rewrite them
+# changed widens to every file once a file matching the extended regex $TOOLCHAIN
+# changed, or a file was deleted or renamed (what used it may break). It runs from the root of the repo, where a Justfile's recipes do.
+#
+# ci-verdict: success and skipped pass, any other result (failure, cancelled)
+# fails; no result at all is refused.
+#
+# check-justfile: the shell must be mise exec, so that every recipe runs the
+# tools mise.toml pins, and no recipe may have a shebang or [script] body,
+# nor default-script, which just runs outside that shell. Reads Justfile,
+# justfile or .justfile when no path is given, through the just on the PATH, but
+# none of the files it imports or loads as modules.
+#
+# Exit status: 0, 1 when a check fails, 2 on a wrong call.
+set -euo pipefail
+
+# The comment above, up to the first line that is none.
+usage() { awk 'NR > 1 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"; }
+
+wrong_call() {
+    echo "just-helpers: $1 (just-helpers help)" >&2
+    exit 2
+}
+
+# matching <regex>: the lines of stdin that match; none is no error, a regex
+# grep refuses is one.
+matching() {
+    local status=0
+    grep -E -e "$1" || status=$?
+    ((status < 2)) || wrong_call "grep refused the pattern '$1'"
+}
+
+# git's -z lists, one path per line: the paths as they are, never quoted.
+lines() { tr '\0' '\n'; }
+every_file() { git ls-files -z --cached --others --exclude-standard | lines; }
+
+cmd_files() {
+    (($# == 1 || $# == 2)) || wrong_call "files takes a scope and at most one pattern"
+    local scope=$1 pattern=${2:-.} base files deleted='' toolchain='' prefix f found='' error status=0
+
+    # From a folder below, git's lists and its diffs name paths from two places.
+    prefix=$(git rev-parse --show-prefix)
+    [[ -z $prefix ]] || wrong_call "files runs from the root of the repo, not from $prefix"
+
+    case "$scope" in
+        all) files=$(every_file) ;;
+        changed)
+            base=$(git merge-base "${CHECKS_BASE:-origin/main}" HEAD 2>/dev/null || true)
+            if [[ -z $base ]]; then
+                files=$(every_file)
+            else
+                files=$(git diff -z --name-only --diff-filter=d "$base" | lines)
+                files+=$'\n'$(git ls-files -z --others --exclude-standard | lines)
+                files=$(sort -u <<<"$files")
+                deleted=$(git diff --name-only --no-renames --diff-filter=D "$base")
+            fi
+            ;;
+        staged) files=$(git diff --cached -z --name-only --diff-filter=d | lines) ;;
+        *) wrong_call "unknown scope '$scope': all, changed or staged" ;;
+    esac
+
+    if [[ $scope == changed ]]; then
+        if [[ -n ${TOOLCHAIN:-} ]]; then toolchain=$(matching "$TOOLCHAIN" <<<"$files"); fi
+        if [[ -n $deleted || -n $toolchain ]]; then files=$(every_file); fi
+    fi
+
+    files=$(matching "$pattern" <<<"$files")
+    while IFS= read -r f; do
+        if [[ -f $f ]]; then found+=$f$'\n'; fi
+    done <<<"$files"
+    # A reader that stops early (grep -q, head) closes the pipe: no failure,
+    # whether SIGPIPE ends the write (141) or is ignored. Any other error is one.
+    { error=$(LC_ALL=C printf '%s' "$found" 2>&1 >&3); } 3>&1 || status=$?
+    if ((status != 0 && status != 141)) && [[ ${error:-} != *"Broken pipe"* ]]; then
+        echo "just-helpers: cannot write the list of files${error:+: $error}" >&2
+        exit 1
+    fi
+}
+
+cmd_ci_verdict() {
+    (($# > 0)) || wrong_call "ci-verdict takes the result of each job"
+    local result failed=0
+    for result in "$@"; do
+        case "$result" in
+            success | skipped) ;;
+            *)
+                echo "a needed check ended in: $result"
+                failed=1
+                ;;
+        esac
+    done
+    ((failed == 0)) || exit 1
+    echo "every needed check passed ($*)"
+}
+
+cmd_check_justfile() {
+    (($# <= 1)) || wrong_call "check-justfile takes at most one path"
+    local jf=${1:-} f want dump
+    if [[ -z $jf ]]; then
+        for f in Justfile justfile .justfile; do
+            if [[ -f $f ]]; then
+                jf=$f
+                break
+            fi
+        done
+    fi
+    [[ -f $jf ]] || wrong_call "no justfile${jf:+ at $jf}: run it from the repo root or pass the path"
+
+    # just reads the file, whatever way it is written: its dump has one
+    # attribute per line, and no comment above or between them.
+    dump=$(just --justfile "$jf" --dump --dump-format just) || {
+        echo "$jf: just cannot read it" >&2
+        exit 1
+    }
+    want='set shell := ["mise", "exec", "--", "bash", "-euo", "pipefail", "-c"]'
+    if ! grep -qxF "$want" <<<"$dump"; then
+        echo "$jf: every recipe runs through mise: $want" >&2
+        exit 1
+    fi
+    if grep -E '^set default-script' <<<"$dump" | grep -vE ':= false' >&2; then
+        echo "$jf: default-script makes every recipe skip the mise shell: remove it" >&2
+        exit 1
+    fi
+    if grep -E '^[[:space:]]+#!|^\[script[](]' <<<"$dump" >&2; then
+        echo "$jf: a shebang or [script] recipe skips the mise shell: move its body to scripts/" >&2
+        exit 1
+    fi
+}
+
+cmd=${1:-}
+(($# == 0)) || shift
+case "$cmd" in
+    files) cmd_files "$@" ;;
+    ci-verdict) cmd_ci_verdict "$@" ;;
+    check-justfile) cmd_check_justfile "$@" ;;
+    help | -h | --help) usage ;;
+    '') wrong_call "name a command: files, ci-verdict or check-justfile" ;;
+    *) wrong_call "unknown command '$cmd': files, ci-verdict or check-justfile" ;;
+esac

@@ -2,10 +2,16 @@
 #
 # A scope picks the files a recipe looks at:
 #   all      every tracked and untracked file (the default)
-#   changed  files that differ from origin/main, committed or not
+#   changed  files that differ from origin/main, committed or not; every file
+#            when the toolchain itself changed
 #   staged   files in the git index
+# just-helpers/just-helpers picks them: the tool this repo releases runs its own checks.
 
 set shell := ["mise", "exec", "--", "bash", "-euo", "pipefail", "-c"]
+
+# A change to one of these files makes the changed scope check every file.
+
+export TOOLCHAIN := '^(mise(\.runtime)?\.(toml|lock)|\.miserc\.toml|Justfile|hk\.pkl|\.rumdl\.toml|_typos\.toml|just-helpers/.*|scripts/.*)$'
 
 # List the recipes.
 default:
@@ -18,20 +24,28 @@ init:
 
 # Format the Markdown files in scope.
 fmt scope="all":
-    @mapfile -t files < <(scripts/files.sh {{ quote(scope) }} '\.md$'); (( ${#files[@]} == 0 )) || rumdl fmt "${files[@]}"
+    @scripts/fmt.sh {{ quote(scope) }}
 
 # Redraw the banner, start button and avatar from design/images.py, then the avatar PNG.
 images:
     python3 design/images.py
     resvg --width 1024 --height 1024 logos/fdd.svg logos/fdd.png
 
-# Lint the files in scope: Markdown, spelling, and every SVG must parse.
+# Lint the files in scope: Markdown, spelling, the shell scripts, and every SVG must parse.
 lint scope="all":
-    scripts/check-justfile.sh
+    just-helpers/just-helpers check-justfile
     scripts/lint.sh {{ quote(scope) }}
 
-# Lint everything that differs from main, or the whole repo.
-check scope="all": (lint scope)
+# Test just-helpers when it is in scope, under the PATH's bash and macOS's own.
+test scope="all":
+    @scripts/test.sh {{ quote(scope) }}
+
+# Lint, then test.
+check scope="all": (lint scope) (test scope)
+
+# Release just-helpers/just-helpers from main as vX.Y.Z: print what would run (dry-run), or tag and publish it (publish).
+release version mode="dry-run":
+    @scripts/release.sh {{ quote(version) }} {{ quote(mode) }}
 
 # Audit for secrets and personal data in the whole history.
 audit:
