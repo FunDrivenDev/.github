@@ -17,5 +17,10 @@ if (( ${#md[@]} )); then rumdl check "${md[@]}"; fi
 if (( ${#all[@]} )); then typos --force-exclude "${all[@]}"; fi
 if (( ${#sh[@]} )); then shellcheck "${sh[@]}"; fi
 if (( ${#workflows[@]} )); then actionlint "${workflows[@]}"; fi
-if (( ${#svg[@]} )); then python3 -c 'import sys, xml.etree.ElementTree as x; [x.parse(f) for f in sys.argv[1:]]' "${svg[@]}"; fi
+for f in "${svg[@]}"; do
+    python3 -c 'import sys, xml.etree.ElementTree as x; x.parse(sys.argv[1])' "$f" 2>/dev/null || {
+        echo "$f: not well-formed XML" >&2
+        exit 1
+    }
+done
 just-helpers/just-helpers check-mise
