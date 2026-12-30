@@ -1,0 +1,81 @@
+# The full checks (AGENTS.md, Checks) on every pull request, Renovate's included, and on main.
+# The repo is public: every job runs on a GitHub-hosted runner, never on the Mac Studio's
+# self-hosted one, where a fork's pull request would run its code (fundrivenOS
+# rules/ci/github-actions.md). macOS's own bash 3.2 runs just-helpers' tests on the laptop, in
+# the pre-push hook. Every job runs whatever changed: the whole takes under a minute.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # A job installs only the tools it needs; `mise exec` must not fetch the rest.
+  MISE_EXEC_AUTO_INSTALL: "false"
+
+jobs:
+  check:
+    name: Lint and test (just check)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.14
+          install_args: just python rumdl typos shellcheck actionlint
+      - run: just check
+
+  audit:
+    name: Audit (just audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # gitleaks reads the whole history.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.14
+          install_args: just gitleaks zizmor
+      - run: just audit
+
+  required-checks:
+    name: required-checks
+    needs: [check, audit]
+    # always(), not !cancelled(): a cancelled job fails the verdict.
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.14
+          install_args: just
+      - name: Pass only if every job succeeded
+        run: |
+          # shellcheck disable=SC2086 # one argument per job result
+          just ci-verdict $RESULTS
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
