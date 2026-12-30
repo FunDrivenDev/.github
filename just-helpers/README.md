@@ -1,7 +1,7 @@
 # just-helpers
 
 The scripts the Justfiles of several repos share, in one bash file with no
-dependency but git, just and the usual grep, awk, sort and tr. `just-helpers help` lists the commands: `files` picks
+dependency but git, just and the usual grep, awk, sed, sort, tr, head and paste. `just-helpers help` lists the commands: `files` picks
 the files a recipe's scope covers, `ci-verdict` turns the results of CI's jobs
 into one, `check-justfile` refuses a Justfile whose recipes skip the tools
 `mise.toml` pins, `check-mise` a mise setup that installs other tools on another

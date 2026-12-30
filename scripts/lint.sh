@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: lint.sh <scope>. Lints the files in scope without changing them:
 # Markdown (rumdl), spelling (typos), the shell scripts (shellcheck), the workflows
-# (actionlint), and every SVG must parse (xmllint); then the mise setup, whatever the
+# (actionlint), and every SVG must parse (python); then the mise setup, whatever the
 # scope (fundrivenOS rules/ci/mise.md).
 set -euo pipefail
 
@@ -17,5 +17,5 @@ if (( ${#md[@]} )); then rumdl check "${md[@]}"; fi
 if (( ${#all[@]} )); then typos --force-exclude "${all[@]}"; fi
 if (( ${#sh[@]} )); then shellcheck "${sh[@]}"; fi
 if (( ${#workflows[@]} )); then actionlint "${workflows[@]}"; fi
-if (( ${#svg[@]} )); then xmllint --noout "${svg[@]}"; fi
+if (( ${#svg[@]} )); then python3 -c 'import sys, xml.etree.ElementTree as x; [x.parse(f) for f in sys.argv[1:]]' "${svg[@]}"; fi
 just-helpers/just-helpers check-mise
