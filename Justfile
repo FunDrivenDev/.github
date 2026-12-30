@@ -11,7 +11,7 @@ set shell := ["mise", "exec", "--", "bash", "-euo", "pipefail", "-c"]
 
 # A change to one of these files makes the changed scope check every file.
 
-export TOOLCHAIN := '^(mise(\.runtime)?\.(toml|lock)|\.miserc\.toml|Justfile|hk\.pkl|\.rumdl\.toml|_typos\.toml|just-helpers/.*|scripts/.*)$'
+export TOOLCHAIN := '^(mise(\.runtime)?\.(toml|lock)|\.miserc\.toml|Justfile|hk\.pkl|\.rumdl\.toml|_typos\.toml|just-helpers/.*|scripts/.*|\.github/workflows/.*)$'
 
 # List the recipes.
 default:
@@ -31,7 +31,7 @@ images:
     python3 design/images.py
     resvg --width 1024 --height 1024 logos/fdd.svg logos/fdd.png
 
-# Lint the files in scope: Markdown, spelling, the shell scripts, and every SVG must parse.
+# Lint the files in scope: Markdown, spelling, the shell scripts, the workflows, and every SVG must parse; then the mise setup.
 lint scope="all":
     just-helpers/just-helpers check-justfile
     scripts/lint.sh {{ quote(scope) }}
@@ -47,6 +47,11 @@ check scope="all": (lint scope) (test scope)
 release version mode="dry-run":
     @scripts/release.sh {{ quote(version) }} {{ quote(mode) }}
 
-# Audit for secrets and personal data in the whole history.
+# Audit for secrets and personal data in the whole history, then for unsafe workflows.
 audit:
     gitleaks git --config .gitleaks.toml --redact --no-banner --log-level warn .
+    zizmor --quiet .
+
+# CI: the one verdict from the jobs' results; skipped passes, failed or cancelled fails.
+ci-verdict *results:
+    @just-helpers/just-helpers ci-verdict {{ results }}

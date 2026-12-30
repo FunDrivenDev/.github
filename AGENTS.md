@@ -22,4 +22,7 @@
   output and its exit status, or the release bumps the major. It stays free of
   what only bash 4 has.
 
-Checks: just check
+The repo is public: CI (`.github/workflows/ci.yml`) runs on GitHub-hosted runners,
+never on the Mac Studio's.
+
+Checks: `just check && just audit`

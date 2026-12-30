@@ -4,14 +4,15 @@ The scripts the Justfiles of several repos share, in one bash file with no
 dependency but git, just and the usual grep, awk, sort and tr. `just-helpers help` lists the commands: `files` picks
 the files a recipe's scope covers, `ci-verdict` turns the results of CI's jobs
 into one, `check-justfile` refuses a Justfile whose recipes skip the tools
-`mise.toml` pins.
+`mise.toml` pins, `check-mise` a mise setup that installs other tools on another
+machine.
 
 ## Using it
 
 Pin it in `mise.toml`, by the release's tag, then run `mise lock`:
 
 ```toml
-"github:FunDrivenDev/.github" = { version = "v0.1.0", asset_pattern = "just-helpers", bin = "just-helpers" }
+"github:FunDrivenDev/.github" = { version = "v0.2.0", asset_pattern = "just-helpers", bin = "just-helpers" }
 ```
 
 - The lock records the file's checksum: a release whose file changed afterwards
