@@ -27,7 +27,8 @@ A merge of a branch behind main is checked.
   so it read the same history. A rebase merge of several commits is checked.
 - A pull request's run checks the merge into its base. One stacked on another
   branch, then retargeted to main by hand, counts on a run that had that branch's
-  changes: run its checks again before the merge.
+  changes: start a new run on the branch (`gh workflow run`, not Re-run, which
+  keeps the old merge), and merge once it is green.
 - Any other event (a pull request, a run by hand, a schedule) answers `false`: it
   always checks.
 - It reads the last 100 successful runs. When the API does not answer, it warns
