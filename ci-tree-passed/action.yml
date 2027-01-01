@@ -1,0 +1,21 @@
+name: Look for a passed run of this tree
+description: >-
+  On a push, says whether this workflow already passed on the very tree the push
+  brings, usually on the pull request it merges, so the job can skip its checks.
+  The job needs `actions: read`.
+
+outputs:
+  passed:
+    description: "'true' when a successful run of this workflow had this tree as its head commit's; 'false' otherwise, and on any event but a push"
+    value: ${{ steps.look.outputs.passed }}
+
+runs:
+  using: composite
+  steps:
+    - id: look
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/tree-passed.sh"'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        # Set by a push alone: another event has no head commit, and always checks.
+        TREE: ${{ github.event.head_commit.tree_id }}
