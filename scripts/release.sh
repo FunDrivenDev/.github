@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: release.sh <vX.Y.Z> [dry-run|publish]. Releases just-helpers/just-helpers as it is on
 # main: tags main's head and attaches the file, unchanged, as the release's one
-# asset. dry-run (the default) runs the guards and prints the release command.
+# asset. The tag also versions the action ci-tree-passed, which other repos pin by its commit. dry-run (the default) runs the guards and prints the release command.
 # The version is the caller's: a breaking change of a command (its arguments,
 # its output, its exit status) bumps the major.
 set -euo pipefail
