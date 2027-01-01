@@ -11,7 +11,7 @@ set shell := ["mise", "exec", "--", "bash", "-euo", "pipefail", "-c"]
 
 # A change to one of these files makes the changed scope check every file.
 
-export TOOLCHAIN := '^(mise(\.runtime)?\.(toml|lock)|\.miserc\.toml|Justfile|hk\.pkl|\.rumdl\.toml|_typos\.toml|just-helpers/.*|ci-tree-passed/.*|scripts/.*|\.github/workflows/.*)$'
+export TOOLCHAIN := '^(mise(\.runtime)?\.(toml|lock)|\.miserc\.toml|Justfile|hk\.pkl|\.rumdl\.toml|_typos\.toml|just-helpers/.*|ci-tree-passed/.*|install-factory/.*|scripts/.*|\.github/workflows/.*)$'
 
 # List the recipes.
 default:
@@ -36,7 +36,7 @@ lint scope="all":
     just-helpers/just-helpers check-justfile
     scripts/lint.sh {{ quote(scope) }}
 
-# Test ci-tree-passed and just-helpers, each when it is in scope, just-helpers under the PATH's bash and macOS's own.
+# Test the actions and just-helpers, each when it is in scope, just-helpers under the PATH's bash and macOS's own.
 test scope="all":
     @scripts/test.sh {{ quote(scope) }}
 

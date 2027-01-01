@@ -1,0 +1,13 @@
+name: Install factory
+description: >-
+  Puts on the PATH the factory that Homebrew installs today: the archive FunDrivenDev/homebrew-tap's
+  formula names, its checksum verified. factory's own repository is private, and a job's token cannot
+  read it. Linux runners only.
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: '"$GITHUB_ACTION_PATH/install.sh"'
+      env:
+        GH_TOKEN: ${{ github.token }}
