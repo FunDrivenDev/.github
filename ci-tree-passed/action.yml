@@ -1,12 +1,12 @@
 name: Look for a passed run of this tree
 description: >-
   On a push, says whether this workflow already passed on the very tree the push
-  brings, usually on the pull request it merges, so the job can skip its checks.
-  The job needs `actions: read`.
+  brings, on a branch that held every commit before it: the pull request it merges.
+  The job can then skip its checks. It needs `contents: read` and `actions: read`.
 
 outputs:
   passed:
-    description: "'true' when a successful run of this workflow had this tree as its head commit's; 'false' otherwise, and on any event but a push"
+    description: "'true' when a successful run of this workflow had this tree and held every commit but the pushed one; 'false' otherwise, and on any event but a push"
     value: ${{ steps.look.outputs.passed }}
 
 runs:

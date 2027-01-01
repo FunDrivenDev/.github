@@ -9,6 +9,7 @@
 | `logos/` | the org avatar: `fdd.svg`, and `fdd.png` uploaded by hand |
 | `just-helpers/` | `just-helpers`, the script other repos pin as a mise tool, its tests and its `README.md` |
 | `ci-tree-passed/` | the composite action other repos' CI pins by commit, its script, tests and `README.md` |
+| `install-factory/` | the composite action that puts factory on a Linux job's PATH, its script, tests and `README.md` |
 | `design/images.py` | draws every SVG above; `just images` reruns it and the PNG |
 
 ## Writing here
