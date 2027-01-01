@@ -286,6 +286,7 @@ slot "a job on a shared Mac takes a slot" "factory($tmp/slots.toml) slot run -- 
 slot "a job anywhere else runs at once" "a b c" GITHUB_ACTIONS=true GATE_SLOTS_CONFIG="$tmp/none.toml"
 slot "outside CI it runs at once" "a b c" GATE_SLOTS_CONFIG="$tmp/slots.toml"
 GATE_SLOTS_CONFIG=$tmp/none.toml status "slot: the command's own status" 7 slot sh -c 'exit 7'
+GATE_SLOTS_CONFIG=$tmp/none.toml status "slot: one argument is a shell line" 3 slot 'true && exit 3'
 status "slot: no command is a wrong call" 2 slot
 
 status "help prints the usage" 0 help

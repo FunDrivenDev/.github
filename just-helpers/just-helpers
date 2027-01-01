@@ -39,8 +39,8 @@
 # command waits for its turn among that machine's checks (factory slot run). The
 # machine says so with a file, /Users/Shared/gate-slots/config.toml
 # ($GATE_SLOTS_CONFIG names another); anywhere else, GitHub's own runners and a
-# laptop's shell included, the command runs at once. Its exit status is the
-# command's. The wait counts in the job's timeout-minutes.
+# laptop's shell included, the command runs at once. One argument is a shell
+# line, several a program and its arguments. Its exit status is the command's. The wait counts in the job's timeout-minutes.
 #
 # Exit status: 0, 1 when a check fails, 2 on a wrong call.
 set -euo pipefail
@@ -423,6 +423,8 @@ cmd_slot() {
     if [[ ${GITHUB_ACTIONS:-} == true && -f $config ]] && command -v factory >/dev/null; then
         GATE_SLOTS_CONFIG=$config exec factory slot run -- "$@"
     fi
+    # As factory reads it: one argument is a shell line.
+    (($# > 1)) || exec bash -c "$1"
     exec "$@"
 }
 

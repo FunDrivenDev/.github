@@ -9,7 +9,11 @@ id = "home-directory-path"
 description = "An absolute path into a home directory gives away a user name"
 regex = '''/(?:Users|home)/[A-Za-z0-9._-]+/'''
 
-# CI runners build as `runner`; the tests use `/home/me`; `/Users/Shared` is
-# every Mac's shared folder, no one's home.
+# CI runners build as `runner`; the tests use `/home/me`.
 [[rules.allowlists]]
-regexes = ['''/(?:Users|home)/(?:runner|me|Shared)/''']
+regexes = ['''/(?:Users|home)/(?:runner|me)/''']
+
+# The gate slots' folder, in the folder every user of a Mac shares: no one's home.
+[[rules.allowlists]]
+regexTarget = "line"
+regexes = ['''/Users/Shared/gate-slots/''']
