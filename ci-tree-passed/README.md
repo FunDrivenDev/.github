@@ -1,8 +1,8 @@
 # ci-tree-passed
 
 A composite action for the CI of several repos: on a push to main, it says
-whether the workflow already passed on that very tree, on a branch that held main's previous
-head, so a merge whose pull request was up to date and green checks nothing twice.
+whether the workflow already passed on that very tree, on a branch that held every
+commit but the one pushed, so a merge whose pull request was up to date and green checks nothing twice.
 A merge of a branch behind main is checked.
 
 ```yaml
@@ -23,8 +23,11 @@ A merge of a branch behind main is checked.
   drop its path filter first.
 - The tree alone would not do: gitleaks reads the history, and main can come back
   to an older tree (a secret, then its revert). A run counts only when its head
-  commit contains main's previous head, so it read the same history and merged to
-  the same tree.
+  commit held every commit of main but the one pushed (the squash or merge commit),
+  so it read the same history. A rebase merge of several commits is checked.
+- A pull request's run checks the merge into its base. One stacked on another
+  branch, then retargeted to main by hand, counts on a run that had that branch's
+  changes: run its checks again before the merge.
 - Any other event (a pull request, a run by hand, a schedule) answers `false`: it
   always checks.
 - It reads the last 100 successful runs. When the API does not answer, it warns
