@@ -6,7 +6,7 @@ description: >-
 
 outputs:
   passed:
-    description: "'true' when a successful run of this workflow checked this tree; 'false' otherwise, and on any event but a push"
+    description: "'true' when a successful run of this workflow had this tree as its head commit's; 'false' otherwise, and on any event but a push"
     value: ${{ steps.look.outputs.passed }}
 
 runs:

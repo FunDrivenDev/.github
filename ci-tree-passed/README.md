@@ -18,6 +18,12 @@ new tree, and is checked.
 
 - Each later step of the checks carries the `if:`. The job still ends green, so a
   release or a deploy that `needs` it goes on.
+- Only for a workflow whose every successful run checks everything. One that skips
+  checks by the files changed would let a docs-only PR turn a red main green:
+  drop its path filter first.
+- It compares the tree of the run's head commit. A pull request behind main is
+  checked merged into it, so its run stands for its own tree only as long as the
+  merge brought nothing: main returning to an older tree is the one case missed.
 - Any other event (a pull request, a run by hand, a schedule) answers `false`: it
   always checks.
 - It reads the last 100 successful runs. When the API does not answer, it warns
