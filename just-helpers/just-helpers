@@ -5,6 +5,7 @@
 #   just-helpers ci-verdict <result>...      one verdict from the results of CI's jobs
 #   just-helpers check-justfile [justfile]   refuse a justfile whose recipes skip the mise shell
 #   just-helpers check-mise [dir]            refuse a mise setup that installs other tools elsewhere
+#   just-helpers slot <command>...           run a CI job's heavy command in a gate slot of its Mac
 #   just-helpers help                        print this help
 #
 # files: pattern is an extended regex, every file when left out. The scopes:
@@ -33,6 +34,13 @@
 # reads the TOML shapes the repos use: a [tools] or [settings] table, a
 # [tools.<name>] table and a dotted tools.<name> or settings.<key> line, each with
 # or without a trailing comment.
+#
+# slot: on a self-hosted runner that shares its machine with local work, the
+# command waits for its turn among that machine's checks (factory slot run). The
+# machine says so with a file, /Users/Shared/gate-slots/config.toml
+# ($GATE_SLOTS_CONFIG names another); anywhere else, GitHub's own runners and a
+# laptop's shell included, the command runs at once. Its exit status is the
+# command's. The wait counts in the job's timeout-minutes.
 #
 # Exit status: 0, 1 when a check fails, 2 on a wrong call.
 set -euo pipefail
@@ -409,6 +417,15 @@ cmd_check_mise() {
     exit "$status"
 }
 
+cmd_slot() {
+    (($# > 0)) || wrong_call "slot takes the command to run"
+    local config=${GATE_SLOTS_CONFIG:-/Users/Shared/gate-slots/config.toml}
+    if [[ ${GITHUB_ACTIONS:-} == true && -f $config ]] && command -v factory >/dev/null; then
+        GATE_SLOTS_CONFIG=$config exec factory slot run -- "$@"
+    fi
+    exec "$@"
+}
+
 cmd=${1:-}
 (($# == 0)) || shift
 case "$cmd" in
@@ -416,7 +433,8 @@ case "$cmd" in
     ci-verdict) cmd_ci_verdict "$@" ;;
     check-justfile) cmd_check_justfile "$@" ;;
     check-mise) cmd_check_mise "$@" ;;
+    slot) cmd_slot "$@" ;;
     help | -h | --help) usage ;;
-    '') wrong_call "name a command: files, ci-verdict, check-justfile or check-mise" ;;
-    *) wrong_call "unknown command '$cmd': files, ci-verdict, check-justfile or check-mise" ;;
+    '') wrong_call "name a command: files, ci-verdict, check-justfile, check-mise or slot" ;;
+    *) wrong_call "unknown command '$cmd': files, ci-verdict, check-justfile, check-mise or slot" ;;
 esac

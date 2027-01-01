@@ -268,8 +268,28 @@ cd "$tmp/plain"
 status "check-mise: a missing folder is a wrong call" 2 check-mise "$tmp/none"
 status "check-mise: a second argument is a wrong call" 2 check-mise "$tmp/mise/good" x
 
+# slot <case> <expected output> <variable=value>...: what a command that prints its words
+# gives, factory being a stand-in that says how it was called.
+mkdir "$tmp/bin"
+# shellcheck disable=SC2016
+printf '%s\n' '#!/bin/sh' 'echo "factory($GATE_SLOTS_CONFIG) $*"' >"$tmp/bin/factory"
+chmod +x "$tmp/bin/factory"
+echo '[slot]' >"$tmp/slots.toml"
+slot() {
+    local name=$1 want=$2
+    shift 2
+    verdict "slot: $name" "$want" \
+        "$(env -u GITHUB_ACTIONS PATH="$tmp/bin:$PATH" "$@" "$shell" "$tool" slot echo a 'b c')"
+}
+slot "a job on a shared Mac takes a slot" "factory($tmp/slots.toml) slot run -- echo a b c" \
+    GITHUB_ACTIONS=true GATE_SLOTS_CONFIG="$tmp/slots.toml"
+slot "a job anywhere else runs at once" "a b c" GITHUB_ACTIONS=true GATE_SLOTS_CONFIG="$tmp/none.toml"
+slot "outside CI it runs at once" "a b c" GATE_SLOTS_CONFIG="$tmp/slots.toml"
+GATE_SLOTS_CONFIG=$tmp/none.toml status "slot: the command's own status" 7 slot sh -c 'exit 7'
+status "slot: no command is a wrong call" 2 slot
+
 status "help prints the usage" 0 help
-verdict "help: every command is named" 4 "$(grep -cE '^  just-helpers (files|ci-verdict|check-justfile|check-mise) ' "$tmp/out")"
+verdict "help: every command is named" 5 "$(grep -cE '^  just-helpers (files|ci-verdict|check-justfile|check-mise|slot) ' "$tmp/out")"
 status "no command is a wrong call" 2
 status "an unknown command is a wrong call" 2 nope
 
