@@ -1,0 +1,5 @@
+# What `factory change release` ships: just-helpers as the released commit holds
+# it, as the release's one file (AGENTS.md, Release).
+name = "just-helpers"
+check = "just test"
+files = ["just-helpers/just-helpers"]

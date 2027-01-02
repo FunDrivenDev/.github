@@ -35,4 +35,4 @@ A merge of a branch behind main is checked.
   and answers `false`.
 
 `just test` runs `test.sh`. It is released with `just-helpers`, by the same tag
-(`just release vX.Y.Z`).
+(`just release publish`).

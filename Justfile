@@ -43,9 +43,9 @@ test scope="all":
 # Lint, then test.
 check scope="all": (lint scope) (test scope)
 
-# Release just-helpers/just-helpers from main as vX.Y.Z: print what would run (dry-run), or tag and publish it (publish).
-release version mode="dry-run":
-    @scripts/release.sh {{ quote(version) }} {{ quote(mode) }}
+# Print the version main's commits call for since the last tag (next), or tag main with it and publish just-helpers as release.toml declares it (publish; safe to run again): factory change release.
+release mode="next":
+    @case {{ quote(mode) }} in next) factory change release --dry-run ;; publish) factory change release ;; *) echo "unknown mode: next or publish" >&2; exit 2 ;; esac
 
 # Audit for secrets and personal data in the whole history, then for unsafe workflows.
 audit:
