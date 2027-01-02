@@ -10,4 +10,4 @@ laptops: a check against factory then follows its releases. Linux runners only.
 ```
 
 `just test` runs `test.sh`. It is released with `just-helpers`, by the same tag
-(`just release vX.Y.Z`).
+(`just release publish`).

@@ -21,8 +21,18 @@
   respect `prefers-reduced-motion`.
 - Nothing private: no server names, IPs, personal paths or clients.
 - `just-helpers/just-helpers` runs in every repo that pins it: a command keeps its arguments, its
-  output and its exit status, or the release bumps the major. It stays free of
-  what only bash 4 has.
+  output and its exit status, or its commit is a breaking one (`feat(just-helpers)!: …`),
+  which bumps the major. It stays free of what only bash 4 has.
+
+## Release
+
+A merge delivers this repo. One that changed `just-helpers/just-helpers` or an
+action is then released by the session that merged it: `just release publish`, with no
+version. `factory change release` computes it from every commit since the last tag
+(`just release next` prints it): a breaking change a major, a `feat` a minor, any
+other commit a patch. It runs `just test`, tags main's head and attaches
+`just-helpers`, unchanged, as the release's one file (`release.toml`). The tag versions
+the actions too, which other repos pin by its commit.
 
 The repo is public: CI (`.github/workflows/ci.yml`) runs on GitHub-hosted runners,
 never on the Mac Studio's.
