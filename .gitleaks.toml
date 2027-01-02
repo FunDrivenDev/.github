@@ -12,3 +12,8 @@ regex = '''/(?:Users|home)/[A-Za-z0-9._-]+/'''
 # CI runners build as `runner`; the tests use `/home/me`.
 [[rules.allowlists]]
 regexes = ['''/(?:Users|home)/(?:runner|me)/''']
+
+# The gate slots' folder, in the folder every user of a Mac shares: no one's home.
+[[rules.allowlists]]
+regexTarget = "line"
+regexes = ['''/Users/Shared/gate-slots/''']
